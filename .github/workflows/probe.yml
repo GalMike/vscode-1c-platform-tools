@@ -1,0 +1,24 @@
+name: probe
+on:
+  push:
+    branches: [probe/oneunit-empty]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: otymko/setup-onescript@v1.5
+        with:
+          version: stable
+      - run: opm install oneunit
+      - run: |
+          mkdir -p empty/tests notests/tests
+          printf 'Процедура ПриСозданииОбъекта()\nКонецПроцедуры\n' > notests/tests/Пустой.os
+          for d in empty notests; do
+            echo "=== $d"
+            cd $d
+            set +e; oneunit execute -d "$PWD/tests" -r --junit "$PWD/oneunit.xml"; echo "exit=$?"; set -e
+            if [ -f oneunit.xml ]; then grep -v "<property " oneunit.xml; else echo "отчёта нет"; fi
+            cd ..
+          done
