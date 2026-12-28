@@ -11,7 +11,7 @@ jobs:
       - uses: otymko/setup-onescript@v1.5
         with:
           version: stable
-      - run: opm install oneunit
+      - run: opm install oneunit && opm install optional
       - run: |
           mkdir -p empty/tests notests/tests
           printf 'Процедура ПриСозданииОбъекта()\nКонецПроцедуры\n' > notests/tests/Пустой.os
