@@ -10,6 +10,7 @@ import {
 	basicAuthorization,
 	buildODataUrl,
 	entitySetOf,
+	hasElementKey,
 	limitPayload,
 	metadataHasEntitySet,
 	parseODataError,
@@ -362,6 +363,11 @@ async function patchViaPut(call: ODataCall, fetchImpl: FetchLike, patchSummary: 
 		notes: [],
 		error: `Сервер не принимает PATCH (405), а заменить элемент целиком через PUT не удалось: ${reason}`,
 	});
+
+	// Без ключа чтение вернуло бы набор целиком: параметры выборки ниже отбрасываются
+	if (!hasElementKey(call.resource)) {
+		return failed("в ресурсе нет ключа элемента, укажите ключ, например Catalog_Товары(guid'…')");
+	}
 
 	let changes: unknown;
 	try {

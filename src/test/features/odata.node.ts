@@ -383,6 +383,36 @@ describe('odataClient', () => {
 		});
 	}
 
+	for (const { title, resource, options } of [
+		{ title: 'набор с filter и top', resource: 'Catalog_X', options: { filter: "Code eq '000000002'", top: 1 } },
+		{ title: 'набор с отбором в ресурсе', resource: "Catalog_X?$filter=Code eq '000000002'&$top=1", options: undefined },
+		{ title: 'табличная часть элемента', resource: "Catalog_X(guid'1')/Товары", options: undefined },
+	]) {
+		test(`405 на PATCH без ключа элемента: ${title} не читается и не записывается`, async () => {
+			const methods: string[] = [];
+			const fetchImpl: FetchLike = async (_url, init) => {
+				methods.push(init.method);
+				const body = init.method === 'PATCH' ? '' : JSON.stringify({ 'odata.metadata': 'm', value: [{ Ref_Key: '1' }, { Ref_Key: '2' }] });
+				const status = init.method === 'PATCH' ? 405 : 200;
+				return {
+					status,
+					statusText: '',
+					ok: status < 300,
+					headers: { get: (name: string) => (name.toLowerCase() === 'content-length' ? String(Buffer.byteLength(body)) : null) },
+					text: async () => body,
+				};
+			};
+			const outcome = await callOData(
+				{ serviceRoot: ROOT, method: 'PATCH', resource, options, body: { Description: 'Б' } },
+				fetchImpl
+			);
+			assert.deepEqual(methods, ['PATCH']);
+			assert.equal(outcome.success, false);
+			assert.equal(outcome.status, 405);
+			assert.match(outcome.error ?? '', /укажите ключ/);
+		});
+	}
+
 	test('PUT требует тело запроса', async () => {
 		const outcome = await callOData({ serviceRoot: ROOT, method: 'PUT', resource: "Catalog_X(guid'1')" }, fakeFetch({}));
 		assert.match(outcome.error ?? '', /Для PUT нужно тело/);
